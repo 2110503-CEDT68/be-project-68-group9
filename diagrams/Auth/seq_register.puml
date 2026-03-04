@@ -1,0 +1,39 @@
+@startuml seq_register
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**User**" as User
+participant "**Auth Router**" as AR          #98FB98
+participant "**Auth Controller**" as AC      #FFD700
+participant "**User Model**" as UM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Register user ==
+
+User -> AR: POST /api/v1/auth/register
+activate User                                #D3D3D3
+activate AR                                  #98FB98
+AR -> AC: register
+activate AC                                  #FFD700
+AC -> UM: User.create(req.body)
+activate UM                                  #87CEEB
+UM --> DB: Save new user data
+activate DB                                  #FFDEAD
+DB --> UM: user object
+deactivate DB
+UM --> AC: user object
+deactivate UM
+AC -> User: 201 Created (token) / 400 Bad Request
+deactivate AC
+deactivate AR
+deactivate User
+
+@enduml

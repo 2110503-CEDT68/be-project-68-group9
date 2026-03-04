@@ -1,0 +1,63 @@
+@startuml seq_deleteHotel
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**Admin**" as Admin
+participant "**Hotels Router**" as HR          #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Hotels Controller**" as HC      #FFD700
+participant "**Hotel Model**" as HM           #87CEEB
+participant "**Booking Model**" as BM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Delete hotel (with cascade delete bookings) ==
+
+Admin -> HR: DELETE /api/v1/hotels/:id
+activate Admin                               #D3D3D3
+activate HR                                  #98FB98
+HR -> AM: protect, authorize('admin')
+activate AM                                  #FF6347
+AM -> HC: deleteHotel
+activate HC                                  #FFD700
+
+HC -> HM: Hotel.findById(req.params.id)
+activate HM                                  #87CEEB
+HM --> DB: Query hotel
+activate DB                                  #FFDEAD
+DB --> HM: hotel object
+deactivate DB
+HM --> HC: hotel object
+deactivate HM
+
+HC -> HM: hotel.deleteOne()
+activate HM                                  #87CEEB
+HM -> BM: Booking.deleteMany({ hotel: this._id }) (Cascade Hook)
+activate BM                                  #87CEEB
+BM --> DB: DELETE all bookings for this hotel
+activate DB                                  #FFDEAD
+DB --> BM: ok
+deactivate DB
+BM --> HM: ok
+deactivate BM
+HM --> DB: DELETE hotel record
+activate DB                                  #FFDEAD
+DB --> HM: ok
+deactivate DB
+HM --> HC: ok
+deactivate HM
+
+HC -> Admin: 200 OK / 404 Not found / 400 Error
+deactivate HC
+deactivate AM
+deactivate HR
+deactivate Admin
+
+@enduml

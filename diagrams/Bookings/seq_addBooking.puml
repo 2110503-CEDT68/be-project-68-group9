@@ -1,0 +1,70 @@
+@startuml seq_addBooking
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 80
+    ArrowThickness 1.5
+}
+
+actor "**User**" as User
+participant "**Hotels Router**" as HR           #98FB98
+participant "**Bookings Router**" as BR           #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Bookings Controller**" as BC       #FFD700
+participant "**Booking Model**" as BM             #87CEEB
+participant "**Hotel Model**" as HM                 #87CEEB
+database "**MongoDB**" as DB                      #FFDEAD
+
+== Create booking (max 3 nights per user) ==
+
+User -> HR: POST /api/v1/hotels/:hotelId/bookings
+activate User                                     #D3D3D3
+activate HR                                       #98FB98
+HR -> BR: Re-route
+activate BR                                       #98FB98
+BR -> AM: protect, authorize('user','admin')
+activate AM                                       #FF6347
+AM -> BC: addBooking
+activate BC                                       #FFD700
+
+BC -> HM: Hotel.findById(hotelId)
+activate HM                                       #87CEEB
+HM --> DB: Query hotel by id
+activate DB                                       #FFDEAD
+DB --> HM: hotel/null
+deactivate DB
+HM --> BC: hotel/null
+deactivate HM
+
+BC -> BM: Booking.find({ user: req.user.id })
+activate BM                                       #87CEEB
+BM --> DB: Query user's existing bookings
+activate DB                                       #FFDEAD
+DB --> BM: bookings[]
+deactivate DB
+BM --> BC: bookings[]
+deactivate BM
+
+note over BC: Calculate total nights (totalNights + requestedNights <= 3)
+
+BC -> BM: Booking.create({ user, hotel, bookingDate, numOfNights })
+activate BM                                       #87CEEB
+BM --> DB: INSERT booking record
+activate DB                                       #FFDEAD
+DB --> BM: new booking
+deactivate DB
+BM --> BC: new booking
+deactivate BM
+
+BC -> User: 200 OK / 400 Business rule error / 404 Not found
+deactivate BC
+deactivate AM
+deactivate BR
+deactivate HR
+deactivate User
+
+@enduml

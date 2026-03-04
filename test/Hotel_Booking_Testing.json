@@ -1,0 +1,1096 @@
+{
+  "info": {
+    "name": "Hotel Booking Premium Testing",
+    "description": "Premium Test Suite. Highlighting hotel bookings, 3-night total limits, role-based access control, and cascade deletions.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🟢 Phase 1: Authentication & Security Baseline",
+      "item": [
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Login successful\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", pm.response.json().token);",
+                  "pm.execution.setNextRequest(\"Get Me Admin\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/auth/login",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Me Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get Me successful\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Role is admin\", () => pm.expect(pm.response.json().data.role).to.eql(\"admin\"));",
+                  "pm.execution.setNextRequest(\"Logout Admin\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/auth/me",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Logout successful\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", \"\");",
+                  "pm.execution.setNextRequest(\"Get Me (After Logout - Should Fail)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/auth/logout",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Me (After Logout - Should Fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Access denied after logout (401)\", () => pm.response.to.have.status(401));",
+                  "pm.execution.setNextRequest(\"Login Admin (Fresh)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/auth/me",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🟡 Phase 2: Data Seeding (Admin Privileges)",
+      "item": [
+        {
+          "name": "Login Admin (Fresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Login successful\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", pm.response.json().token);",
+                  "pm.execution.setNextRequest(\"Add Hotel 1\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/auth/login",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Hotel 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Add Hotel successful\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"HOTEL_ID\", pm.response.json().data._id);",
+                  "pm.execution.setNextRequest(\"Add Hotel 2\");"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rnd = Math.floor(Math.random() * 999999);",
+                  "pm.environment.set('HOTEL_NAME_1', `Grand Palace Hotel ${rnd}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{HOTEL_NAME_1}}\",\n  \"address\": \"Bangkok TH\",\n  \"district\": \"Pathum Wan\",\n  \"province\": \"Bangkok\",\n  \"postalcode\": \"10330\",\n  \"tel\": \"0812345678\",\n  \"region\": \"Central\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/hotels",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Hotel 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Add Hotel successful\", () => pm.response.to.have.status(201));",
+                  "pm.execution.setNextRequest(\"Check Hotel 1 Data\");"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rnd = Math.floor(Math.random() * 999999);",
+                  "pm.environment.set('HOTEL_NAME_2', `Sea View Resort ${rnd}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{HOTEL_NAME_2}}\",\n  \"address\": \"Phuket TH\",\n  \"district\": \"Mueang\",\n  \"province\": \"Phuket\",\n  \"postalcode\": \"83000\",\n  \"tel\": \"0898765432\",\n  \"region\": \"South\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/hotels",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check Hotel 1 Data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get Hotel successful\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Data matches\", () => {",
+                  "    pm.expect(pm.response.json().data.name).to.eql(pm.environment.get(\"HOTEL_NAME_1\"));",
+                  "});",
+                  "pm.execution.setNextRequest(\"Get All Hotels\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/hotels/{{HOTEL_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "{{HOTEL_ID}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Hotels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get All Hotels successful\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Admin Booking (Bypass 3-night constraint)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/hotels",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin Booking (Bypass 3-night constraint)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Admin booked success despite > 3 nights\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"ANY_BOOKING_ID\", pm.response.json().data._id);",
+                  "pm.execution.setNextRequest(\"Get All Bookings (Admin)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingDate\": \"2024-11-01\",\n  \"numOfNights\": 10\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/hotels/{{HOTEL_ID}}/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "{{HOTEL_ID}}",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Bookings (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get All Bookings successful\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Register User\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔴 Phase 3: User Perspective & Boundary Testing",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const rnd = Math.floor(Math.random() * 999999);",
+                  "pm.environment.set(\"RANDOM_USER_EMAIL\", `user${rnd}@gmail.com`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Register successful\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Login User\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"{{RANDOM_USER_EMAIL}}\",\n  \"tel\": \"0888888888\",\n  \"password\": \"123456\",\n  \"role\": \"user\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/auth/register",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Login successful\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", pm.response.json().token);",
+                  "pm.execution.setNextRequest(\"User View Product\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{RANDOM_USER_EMAIL}}\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/auth/login",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User View Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if(pm.response.json().count > 0) {",
+                  "    pm.environment.set('HOTEL_ID', pm.response.json().data[0]._id);",
+                  "}",
+                  "pm.test(\"Get Hotels successful\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"User Create Booking (Normal, 2 nights)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/hotels",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User Create Booking (Normal, 2 nights)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Booking success\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"USER_BOOKING_ID\", pm.response.json().data._id);",
+                  "pm.execution.setNextRequest(\"User Create Booking (Fail - Exceeds total 3 nights)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingDate\": \"2024-12-01\",\n  \"numOfNights\": 2\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/hotels/{{HOTEL_ID}}/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "{{HOTEL_ID}}",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User Create Booking (Fail - Exceeds total 3 nights)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Limit rejected (400)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Check error message\", () => pm.expect(pm.response.text()).to.include(\"cannot book more than 3 nights in total\"));",
+                  "pm.execution.setNextRequest(\"User View Own Booking\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingDate\": \"2024-12-05\",\n  \"numOfNights\": 2\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/hotels/{{HOTEL_ID}}/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "{{HOTEL_ID}}",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User View Own Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Should only display 1 successful booking\", () => pm.expect(pm.response.json().count).to.eql(1));",
+                  "pm.execution.setNextRequest(\"User Edit Own Booking (Boundary Update to 3 Nights)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User Edit Own Booking (Boundary Update to 3 Nights)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Update success\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"User Edit Own Booking (Fail - Update to 4 Nights)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numOfNights\": 3\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/bookings/{{USER_BOOKING_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{USER_BOOKING_ID}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User Edit Own Booking (Fail - Update to 4 Nights)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Update fail (400)\", () => pm.response.to.have.status(400));",
+                  "pm.execution.setNextRequest(\"User Log-out\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numOfNights\": 4\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/bookings/{{USER_BOOKING_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{USER_BOOKING_ID}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "User Log-out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Logout success\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", \"\");",
+                  "pm.execution.setNextRequest(\"Admin Login (For Cleanup)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/auth/logout",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🟣 Phase 4: Admin Management & Cleanup",
+      "item": [
+        {
+          "name": "Admin Login (For Cleanup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Admin login successful\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"TOKEN\", pm.response.json().token);",
+                  "pm.execution.setNextRequest(\"Admin View Any Booking\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/auth/login",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin View Any Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Admin Edit User Booking\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bookings",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin Edit User Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Admin override update success\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Admin Delete User Booking\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numOfNights\": 1\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/bookings/{{USER_BOOKING_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{USER_BOOKING_ID}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin Delete User Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Admin delete success\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(\"Admin Delete Hotel (Cascade Check)\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "url": {
+              "raw": "{{URL}}/api/bookings/{{USER_BOOKING_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{USER_BOOKING_ID}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin Delete Hotel (Cascade Check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Hotel delete success\", () => pm.response.to.have.status(200));",
+                  "pm.execution.setNextRequest(null);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "url": {
+              "raw": "{{URL}}/api/hotels/{{HOTEL_ID}}",
+              "host": [
+                "{{URL}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "{{HOTEL_ID}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "HOTEL_ID",
+      "value": ""
+    },
+    {
+      "key": "USER_BOOKING_ID",
+      "value": ""
+    },
+    {
+      "key": "ANY_BOOKING_ID",
+      "value": ""
+    },
+    {
+      "key": "RANDOM_USER_EMAIL",
+      "value": ""
+    }
+  ]
+}

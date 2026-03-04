@@ -1,0 +1,106 @@
+ @startuml
+left to right direction
+
+skinparam class {
+    ArrowColor black
+    BorderColor black
+    BackgroundColor white
+    FontSize 14
+    AttributeFontSize 12
+    MethodFontSize 12
+}
+skinparam nodesep 10
+skinparam ranksep 200
+
+package "Hotel Booking System" {
+
+    class HotelBookingService <<Application>>
+
+    package "Auth" as AuthPackage {
+        class Auth <<Resource>> {
+            <<POST>> +register(): User
+            <<POST>> +login(): User
+            <<GET>> +getMe(): User
+            <<GET>> +logout(): void
+            <<DELETE>> +deleteMe(): void
+        }
+
+        class UserModel <<Representation>> {
+            - name: String
+            - tel: String
+            - email: String
+            - role: String
+            - password: String
+            - createdAt: Date
+        }
+    }
+
+    package "Hotels" as HotelsPackage {
+        class Hotels <<Resource>> {
+            <<GET>> +getHotels(): Hotel
+            <<POST>> +createHotel(): Hotel
+        }
+
+        class Hotel <<Resource>> {
+            <<GET>> +getHotel(): Hotel
+            <<PUT>> +updateHotel(): Hotel
+            <<DELETE>> +deleteHotel(): void
+        }
+
+        class HotelBookings <<Resource>> {
+            <<POST>> +addBooking(): Booking
+        }
+
+        class HotelModel <<Representation>> {
+            - name: String
+            - address: String
+            - district: String
+            - province: String
+            - postalcode: String
+            - tel: String
+            - region: String
+        }
+
+    }
+
+    package "Bookings" as BookingsPackage {
+        class Bookings <<Resource>> {
+            <<GET>> +getBookings(): Booking
+        }
+
+        class Booking <<Resource>> {
+            <<GET>> +getBooking(): Booking
+            <<PUT>> +updateBooking(): Booking
+            <<DELETE>> +deleteBooking(): void
+        }
+
+        class BookingModel <<Representation>> {
+            - bookingDate: Date
+            - numOfNights: Number
+            - user: ObjectId
+            - hotel: ObjectId
+            - createdAt: Date
+        }
+    }
+
+
+    HotelBookingService ..> Auth : "  /api/v1/auth\n  <<Path>>"
+
+    HotelBookingService ..> Hotels : "  /api/v1/hotels\n  <<Path>>"
+    Hotels ..> Hotel : "  /{id}\n  <<Path>>"
+    Hotel ..> HotelBookings : "  /bookings\n  <<Path>>"
+
+    HotelBookingService ..> Bookings : "  /api/v1/bookings\n  <<Path>>"
+    Bookings ..> Booking : "  /{id}\n  <<Path>>"
+
+    Auth ..> UserModel : "<<use>>"
+
+    Hotels ..> HotelModel : "<<use>>"
+    Hotel ..> HotelModel : "<<use>>"
+
+    HotelBookings ..> BookingModel : "<<use>>"
+    Bookings ..> BookingModel : "<<use>>"
+    Booking ..> BookingModel : "<<use>>"
+}
+
+@enduml

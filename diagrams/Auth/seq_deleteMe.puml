@@ -1,0 +1,51 @@
+@startuml seq_deleteMe
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**User**" as User
+participant "**Auth Router**" as AR          #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Auth Controller**" as AC      #FFD700
+participant "**User Model**" as UM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Delete current user (deleteMe) ==
+
+User -> AR: DELETE /api/v1/auth/delete
+activate User                                #D3D3D3
+activate AR                                  #98FB98
+AR -> AM: protect
+activate AM                                  #FF6347
+AM -> AC: deleteMe
+activate AC                                  #FFD700
+AC -> UM: User.findById(req.user.id)
+activate UM                                  #87CEEB
+UM --> DB: Query user
+activate DB                                  #FFDEAD
+DB --> UM: user object
+deactivate DB
+UM --> AC: user object
+deactivate UM
+AC -> UM: user.deleteOne()
+activate UM                                  #87CEEB
+UM --> DB: DELETE user from collection
+activate DB                                  #FFDEAD
+DB --> UM: ok
+deactivate DB
+UM --> AC: ok
+deactivate UM
+AC -> User: 200 OK
+deactivate AC
+deactivate AM
+deactivate AR
+deactivate User
+
+@enduml

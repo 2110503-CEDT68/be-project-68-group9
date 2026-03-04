@@ -1,0 +1,46 @@
+@startuml seq_getBookings
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**User/Admin**" as User
+participant "**Bookings Router**" as BR          #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Bookings Controller**" as BC      #FFD700
+participant "**Booking Model**" as BM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Get all bookings ==
+
+User -> BR: GET /api/v1/bookings
+activate User                                #D3D3D3
+activate BR                                  #98FB98
+BR -> AM: protect
+activate AM                                  #FF6347
+AM -> BC: getBookings
+activate BC                                  #FFD700
+
+note over BC: Check role (Admin see all, User see own)
+
+BC -> BM: Booking.find(filter).populate('hotel', 'name address district province postalcode tel region')
+activate BM                                  #87CEEB
+BM --> DB: Query bookings
+activate DB                                  #FFDEAD
+DB --> BM: bookings[]
+deactivate DB
+BM --> BC: bookings[]
+deactivate BM
+BC -> User: 200 OK (bookings list)
+deactivate BC
+deactivate AM
+deactivate BR
+deactivate User
+
+@enduml

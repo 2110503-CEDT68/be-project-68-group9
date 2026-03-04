@@ -1,0 +1,39 @@
+@startuml seq_getHotel
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**User**" as User
+participant "**Hotels Router**" as HR          #98FB98
+participant "**Hotels Controller**" as HC      #FFD700
+participant "**Hotel Model**" as HM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Get single hotel ==
+
+User -> HR: GET /api/v1/hotels/:id
+activate User                                #D3D3D3
+activate HR                                  #98FB98
+HR -> HC: getHotel
+activate HC                                  #FFD700
+HC -> HM: Hotel.findById(id)
+activate HM                                  #87CEEB
+HM --> DB: Query hotel by id
+activate DB                                  #FFDEAD
+DB --> HM: hotel/null
+deactivate DB
+HM --> HC: hotel/null
+deactivate HM
+HC -> User: 200 OK (hotel data) / 400 Bad Request
+deactivate HC
+deactivate HR
+deactivate User
+
+@enduml

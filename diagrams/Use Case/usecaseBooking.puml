@@ -1,0 +1,41 @@
+@startuml usecaseBooking_diagram
+
+left to right direction
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 14
+    shadowing true
+    arrowColor #666666
+    actorBorderColor #666666
+    usecaseBorderColor #333333
+    rectangleBorderColor #333333
+    rectangleBackgroundColor #f0f0f0
+    componentStyle uml2
+    ArrowThickness 1.5
+}
+
+actor User as user
+actor Admin as admin
+
+rectangle "Bookings" {
+    usecase "View Own Bookings" as uc_view_own
+    usecase "View Any Booking" as uc_view_any
+    usecase "Create Booking" as uc_create
+    usecase "Edit Own Booking" as uc_edit_own
+    usecase "Edit Any Booking" as uc_edit_any
+    usecase "Delete Own Booking" as uc_delete_own
+    usecase "Delete Any Booking" as uc_delete_any
+}
+
+user -- uc_view_own   #Blue
+user -- uc_create     #Blue
+user -- uc_edit_own   #Blue
+user -- uc_delete_own #Blue
+
+uc_view_any   -- admin #Red
+uc_edit_any   -- admin #Red
+uc_delete_any -- admin #Red
+uc_create     -- admin #Red
+
+@enduml

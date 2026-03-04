@@ -1,0 +1,56 @@
+@startuml seq_deleteBooking
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 80
+    ArrowThickness 1.5
+}
+
+actor "**User/Admin**" as User
+participant "**Bookings Router**" as BR           #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Bookings Controller**" as BC       #FFD700
+participant "**Booking Model**" as BM             #87CEEB
+database "**MongoDB**" as DB                      #FFDEAD
+
+== Delete booking ==
+
+User -> BR: DELETE /api/v1/bookings/:id
+activate User                                     #D3D3D3
+activate BR                                       #98FB98
+BR -> AM: protect, authorize('admin', 'user')
+activate AM                                       #FF6347
+AM -> BC: deleteBooking
+activate BC                                       #FFD700
+
+BC -> BM: Booking.findById(id)
+activate BM                                       #87CEEB
+BM --> DB: Query booking
+activate DB                                       #FFDEAD
+DB --> BM: booking object
+deactivate DB
+BM --> BC: booking object
+deactivate BM
+
+note over BC: Check authorization (Own booking or Admin)
+
+BC -> BM: booking.deleteOne()
+activate BM                                       #87CEEB
+BM --> DB: DELETE booking from collection
+activate DB                                       #FFDEAD
+DB --> BM: ok
+deactivate DB
+BM --> BC: ok
+deactivate BM
+
+BC -> User: 200 OK / 401 Unauthorized / 404 Not found
+deactivate BC
+deactivate AM
+deactivate BR
+deactivate User
+
+@enduml

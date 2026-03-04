@@ -1,0 +1,38 @@
+@startuml usecaseHotel_diagram
+
+left to right direction
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 14
+    shadowing true
+    arrowColor #666666
+    actorBorderColor #666666
+    usecaseBorderColor #333333
+    rectangleBorderColor #333333
+    rectangleBackgroundColor #f0f0f0
+    componentStyle uml2
+    ArrowThickness 1.5
+}
+
+actor User as user
+actor Admin as admin
+
+rectangle "Hotels" {
+    usecase "View All Hotels" as uc_get_all
+    usecase "View Single Hotel" as uc_get_single
+    usecase "Create Hotel" as uc_create
+    usecase "Update Hotel" as uc_update
+    usecase "Delete Hotel" as uc_delete
+}
+
+user -- uc_get_all     #Blue
+user -- uc_get_single  #Blue
+
+uc_get_all    -- admin #Red
+uc_get_single -- admin #Red
+uc_create     -- admin #Red
+uc_update     -- admin #Red
+uc_delete     -- admin #Red
+
+@enduml

@@ -1,0 +1,43 @@
+@startuml seq_updateHotel
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**Admin**" as Admin
+participant "**Hotels Router**" as HR          #98FB98
+participant "**Auth Middleware**" as AM           #FF6347
+participant "**Hotels Controller**" as HC      #FFD700
+participant "**Hotel Model**" as HM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Update hotel ==
+
+Admin -> HR: PUT /api/v1/hotels/:id
+activate Admin                               #D3D3D3
+activate HR                                  #98FB98
+HR -> AM: protect, authorize('admin')
+activate AM                                  #FF6347
+AM -> HC: updateHotel
+activate HC                                  #FFD700
+HC -> HM: Hotel.findByIdAndUpdate(id, body)
+activate HM                                  #87CEEB
+HM --> DB: UPDATE hotel record
+activate DB                                  #FFDEAD
+DB --> HM: updated hotel
+deactivate DB
+HM --> HC: updated hotel
+deactivate HM
+HC -> Admin: 200 OK / 400 Error
+deactivate HC
+deactivate AM
+deactivate HR
+deactivate Admin
+
+@enduml

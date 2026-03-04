@@ -1,0 +1,39 @@
+@startuml seq_getHotels
+
+skinparam {
+    defaultFontName Source Code Pro
+    defaultFontSize 18
+    shadowing false
+    componentStyle uml2
+    MinClassWidth 150
+    ParticipantPadding 60
+    ArrowThickness 1.5
+}
+
+actor "**User**" as User
+participant "**Hotels Router**" as HR          #98FB98
+participant "**Hotels Controller**" as HC      #FFD700
+participant "**Hotel Model**" as HM           #87CEEB
+database "**MongoDB**" as DB                 #FFDEAD
+
+== Get all hotels ==
+
+User -> HR: GET /api/v1/hotels
+activate User                                #D3D3D3
+activate HR                                  #98FB98
+HR -> HC: getHotels
+activate HC                                  #FFD700
+HC -> HM: Hotel.find(query)
+activate HM                                  #87CEEB
+HM --> DB: Query all hotels
+activate DB                                  #FFDEAD
+DB --> HM: hotels[]
+deactivate DB
+HM --> HC: hotels[]
+deactivate HM
+HC -> User: 200 OK (hotels list)
+deactivate HC
+deactivate HR
+deactivate User
+
+@enduml
